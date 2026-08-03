@@ -6,29 +6,30 @@ import java.util.*;
 
 public class Sudoku extends JFrame implements ActionListener {
     private static final JTextField[][] inputs = new JTextField[9][9];
+    private static final boolean[][] isStartingNumber = new boolean[9][9];
     private static final JFrame frame = new JFrame("Sudoku");
     private static final JFrame mainFrame = new JFrame("Sudoku");
     private boolean activeWindow = true;
-    ArrayList<String> undoMoves = new ArrayList<>();
-    ArrayList<String> lastMove = new ArrayList<>();
-    Map<Integer,String> totalMoves = new HashMap<>();
-    int moves = 0;
+    private final ArrayList<String> undoMoves = new ArrayList<>();
+    private final ArrayList<String> lastMove = new ArrayList<>();
+    private final Map<Integer,String> totalMoves = new HashMap<>();
+    private int moves = 0;
+    private final Color randNumColor = new Color(119, 214, 214);
     Sudoku() {
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(400, 400);
 
         JPanel entryPanel = new JPanel();
         entryPanel.setLayout(new GridLayout(9, 9));
-
-        JMenuBar menuBar = new JMenuBar();
         JMenu menu = new JMenu("Menu");
-        menuBar.add(menu);
+        JMenuBar menuBar = new JMenuBar();
+
         JMenuItem newGame = new JMenuItem("New Game");
         JMenuItem clear = new JMenuItem("Clear");
         JMenuItem quit = new JMenuItem("Quit");
         JMenuItem undo = new JMenuItem("Undo");
         JMenuItem redo = new JMenuItem("Re-do");
 
+        menuBar.add(menu);
         menuBar.add(clear);
         menuBar.add(undo);
         menuBar.add(redo);
@@ -44,38 +45,58 @@ public class Sudoku extends JFrame implements ActionListener {
         redo.addActionListener(this);
         newGame.addActionListener(this);
         quit.addActionListener(this);
-
         frame.setJMenuBar(menuBar);
 
-        int counter = 1;
+        Color color1 = new Color(224, 224, 224);
+        Color color2 = Color.WHITE;
+
         for (int row = 0; row < 9; row++) {
             for (int col = 0; col < 9; col++) {
                 inputs[row][col] = new JTextField(1);
                 inputs[row][col].setHorizontalAlignment(JTextField.CENTER);
-                Border border = BorderFactory.createLineBorder(Color.black,2);
+                Border border = BorderFactory.createLineBorder(Color.black,1);
                 Border padding = new EmptyBorder(5,5,5,5);
                 inputs[row][col].setBorder(new CompoundBorder(border,padding));
-                inputs[row][col].setText(""+counter);
+                inputs[row][col].setFont(new Font("Arial",Font.BOLD,24));
+                inputs[row][col].setText("");
+                inputs[row][col].setOpaque(true);
+
+                isStartingNumber[row][col] = false;
+                int blockRow = row / 3;
+                int blockCol = col / 3;
+                int top = (row % 3 == 0) ? 3 : 1;
+                int left = (col % 3 == 0) ? 3 : 1;
+                int bottom = 1;
+                int right = 1;
+                if (row == 8) bottom = 3;
+                if (col == 8) right = 3;
+                inputs[row][col].setBorder(BorderFactory.createMatteBorder(top, left, bottom, right, Color.black));
+
+                if ((blockRow + blockCol) % 2 == 0) {
+                    inputs[row][col].setBackground(color1);
+                } else inputs[row][col].setBackground(color2);
                 entryPanel.add(inputs[row][col]);
-                counter++;
+
             }
         }
+        generateMap();
+
         frame.add(entryPanel, BorderLayout.CENTER);
-        accessMainMenu();
+        frame.pack();
         frame.setVisible(true);
+        accessMainMenu();
     }
     public static void main(String[] args) {
         SwingUtilities.invokeLater(Sudoku::new);
     }
 
     public void actionPerformed(ActionEvent e) {
-
         String command = e.getActionCommand();
         switch (command) {
             case "Clear" -> {
                 for (int row = 0; row < 9; row++) {
                     for (int col = 0; col < 9; col++) {
-                        inputs[row][col].setText("");
+                        if (!isStartingNumber[row][col]) inputs[row][col].setText("");
                     }
                 }
                 totalMoves.clear();
@@ -101,7 +122,7 @@ public class Sudoku extends JFrame implements ActionListener {
                     moves--;
                 } else if (command.equals("Undo")) {
                     System.out.println("Can't undo any further");
-                }else {
+                } else {
                     if (!lastMove.isEmpty() && moves < lastMove.size()) {
                         String redoMove = String.valueOf(lastMove.get(moves));
                         moves++;
@@ -135,5 +156,45 @@ public class Sudoku extends JFrame implements ActionListener {
 
         buttonPanel.add(continueGameButton);
         mainFrame.add(buttonPanel);
+    }
+    public boolean isValid(JTextField[][] board, int row, int col, int num) {
+        String numStr = String.valueOf(num);
+
+        for (int i = 0; i < 9; i++) {
+            if (board[row][i].getText().equals(numStr)) return false;
+            if (board[i][col].getText().equals(numStr)) return false;
+        }
+        int rowStart = row - (row % 3);
+        int colStart = col - (col % 3);
+        for (int r = 0; r < 3; r++) {
+            for (int c = 0; c < 3; c++) {
+                if (board[rowStart + r][colStart + c].getText().equals(numStr)) return false;
+            }
+        }
+        return true;
+    }
+
+    public void generateMap() {
+        ArrayList<Integer>[][] map = new ArrayList[9][9];
+        Random random = new Random();
+        int assignedCount = 0;
+        while (assignedCount < 36) {
+            int targetRow = random.nextInt(9);
+            int targetCol = random.nextInt(9);
+
+            if (inputs[targetRow][targetCol].getText().equals("")) {
+                int randomDigit = random.nextInt(9) + 1;
+                inputs[targetRow][targetCol].setText(String.valueOf(randomDigit));
+
+                isStartingNumber[targetRow][targetCol] = true;
+
+                assignedCount++;
+            }
+        }
+        for (int row = 0; row < 9; row++) {
+            for (int col = 0; col < 9; col++) {
+                //make it so it starts over if there are overlapping numbers
+            }
+        }
     }
 }
